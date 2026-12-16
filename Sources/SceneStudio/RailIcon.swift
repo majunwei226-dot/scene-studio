@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum RailSymbol {
-    case home, compass, tools, heart, folder, settings
+    case home, compass, tools, heart, folder
 }
 
 struct RailIcon: View {
@@ -68,9 +68,6 @@ struct RailIcon: View {
                 p.closeSubpath()
                 p.move(to: CGPoint(x: 2.5, y: 9))
                 p.addLine(to: CGPoint(x: 17.5, y: 9))
-            case .settings:
-                context.draw(Image(systemName: "gearshape"), in: CGRect(x: 1, y: 1, width: 18, height: 18))
-                return
             }
             context.stroke(p, with: ink, style: pen)
         }.frame(width: 20, height: 20).accessibilityHidden(true)

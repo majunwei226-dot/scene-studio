@@ -16,7 +16,6 @@ struct NavigationRail: View {
     @Binding var page: StudioPage
     @Binding var collapsed: Bool
     @Binding var followSystem: Bool
-    @Binding var showSettings: Bool
     private static let mascot: NSImage = {
         guard let url = Bundle.main.url(forResource: "Mascot", withExtension: "png"),
               let image = NSImage(contentsOf: url) else { return NSApp.applicationIconImage }
@@ -41,7 +40,6 @@ struct NavigationRail: View {
                 }.buttonStyle(.plain).foregroundStyle(Color.mutedInk).help("切换侧栏")
             }.padding(.horizontal, 2).padding(.bottom, 16)
             Menu {
-                Button("打开设置") { showSettings = true }
                 Toggle("跟随系统外观", isOn: $followSystem)
             } label: {
                 HStack(spacing: 10) {
@@ -70,7 +68,6 @@ struct NavigationRail: View {
                 }
             }
             Spacer()
-            row("设置", .settings) { showSettings = true }
         }
         .padding(.horizontal, 12).padding(.bottom, 16).padding(.top, 42)
         .frame(width: collapsed ? 72 : 208)
