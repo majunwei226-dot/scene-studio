@@ -50,7 +50,7 @@ struct StudioView: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            NavigationRail(page: $page, collapsed: $collapsed, followSystem: $followSystem,
+            NavigationRail(page: $page, collapsed: $collapsed,
                            working: phase == .working)
             controls.frame(width: 352).padding(.leading, 16).padding(.vertical, 16)
             ZStack(alignment: .topTrailing) {

@@ -39,25 +39,21 @@ struct SettingsSheet: View {
     @Environment(\.dismiss) private var dismiss
     @ViewState private var credentials = Credentials()
     @ViewState private var message = ""
-    @AppStorage("spaceName") private var spaceName = "个人空间"
+    @AppStorage("spaceName") private var spaceName = SidebarTitle.standard
+    @AppStorage("followSystemAppearance") private var followSystem = false
+    @ViewState private var draftFollowSystem = false
     @ViewState private var draftName = ""
     @ViewState private var original: Credentials?
-
-    private var displayName: String {
-        let name = draftName.trimmingCharacters(in: .whitespacesAndNewlines)
-        return name.isEmpty ? "个人空间" : name
-    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
             Text("设置").font(.system(size: 18, weight: .semibold))
-            FieldGroup("空间名称") {
-                HStack(spacing: 10) {
-                    SpaceBadge(name: displayName)
-                    TextField("个人空间", text: $draftName)
-                        .textFieldStyle(.plain).accessibilityLabel("空间名称")
-                }.padding(.horizontal, 12).frame(height: 36).surface()
+            FieldGroup("侧栏副标题") {
+                TextField(SidebarTitle.standard, text: $draftName)
+                    .textFieldStyle(.plain).accessibilityLabel("侧栏副标题")
+                    .padding(.horizontal, 12).frame(height: 36).surface()
             }
+            Toggle("跟随系统外观", isOn: $draftFollowSystem).toggleStyle(.switch)
             FieldGroup("API 地址") {
                 TextField("https://api.dify.ai/v1", text: $credentials.address)
                     .textFieldStyle(.plain).padding(.horizontal, 12).frame(height: 36).surface()
@@ -83,11 +79,12 @@ struct SettingsSheet: View {
         .padding(24).frame(width: 440).background(Color.panel)
         .font(.system(size: 14)).foregroundStyle(Color.ink)
         .onAppear {
-            draftName = spaceName
+            draftName = SidebarTitle.resolve(spaceName)
+            draftFollowSystem = followSystem
             do {
                 credentials = try Credentials.read()
                 original = credentials
-            } catch { message = "无法读取钥匙串，仍可修改空间名称" }
+            } catch { message = "无法读取钥匙串，仍可修改侧栏副标题和外观" }
         }
     }
 
@@ -95,7 +92,8 @@ struct SettingsSheet: View {
         if let original, original != credentials {
             guard saveCredentials() else { return }
         }
-        spaceName = displayName
+        spaceName = SidebarTitle.resolve(draftName)
+        followSystem = draftFollowSystem
         dismiss()
     }
 

@@ -12,25 +12,19 @@ enum StudioPage: String, CaseIterable {
     }
 }
 
-struct SpaceBadge: View {
-    let name: String
+enum SidebarTitle {
+    static let standard = "商品场景图"
 
-    var body: some View {
-        Text(name == "个人空间" || name.isEmpty ? "艺" : String(name.prefix(1)))
-            .font(.system(size: 11, weight: .medium))
-            .frame(width: 20, height: 20).foregroundStyle(.white)
-            .background(LinearGradient(colors: [Color(red: 0.7, green: 0.5, blue: 1),
-                                                Color(red: 0.44, green: 0.34, blue: 1)],
-                                       startPoint: .topLeading, endPoint: .bottomTrailing),
-                        in: RoundedRectangle(cornerRadius: 5))
+    static func resolve(_ value: String) -> String {
+        let title = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        return title.isEmpty || title == "个人空间" ? standard : title
     }
 }
 
 struct NavigationRail: View {
-    @AppStorage("spaceName") private var spaceName = "个人空间"
+    @AppStorage("spaceName") private var spaceName = SidebarTitle.standard
     @Binding var page: StudioPage
     @Binding var collapsed: Bool
-    @Binding var followSystem: Bool
     private static let mascot: NSImage = {
         guard let url = Bundle.main.url(forResource: "Mascot", withExtension: "png"),
               let image = NSImage(contentsOf: url) else { return NSApp.applicationIconImage }
@@ -46,27 +40,19 @@ struct NavigationRail: View {
                 if !collapsed {
                     Image(nsImage: Self.mascot).resizable().interpolation(.high).scaledToFit()
                         .frame(width: 40, height: 40).accessibilityLabel("蓝色毛绒标志")
-                    Text("SceneStudio").font(.system(size: 17, weight: .heavy)).italic()
-                        .lineLimit(1).minimumScaleFactor(0.8)
-                    Spacer(minLength: 0)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("SceneStudio").font(.system(size: 17, weight: .heavy)).italic()
+                            .lineLimit(1).minimumScaleFactor(0.8)
+                        Text(SidebarTitle.resolve(spaceName))
+                            .font(.system(size: 12)).foregroundStyle(Color.mutedInk)
+                            .lineLimit(1).help(SidebarTitle.resolve(spaceName))
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 Button { withAnimation(.easeInOut(duration: 0.18)) { collapsed.toggle() } } label: {
                     Image(systemName: "sidebar.left").font(.system(size: 16)).frame(width: 24, height: 32)
                 }.buttonStyle(.plain).foregroundStyle(Color.mutedInk).help("切换侧栏")
             }.padding(.horizontal, 2).padding(.bottom, 16)
-            Menu {
-                Toggle("跟随系统外观", isOn: $followSystem)
-            } label: {
-                HStack(spacing: 10) {
-                    SpaceBadge(name: spaceName)
-                    if !collapsed {
-                        Text(spaceName).font(.system(size: 13, weight: .medium)).lineLimit(1)
-                        Spacer()
-                        Image(systemName: "arrow.left.arrow.right").font(.system(size: 11, weight: .medium)).foregroundStyle(Color.mutedInk)
-                    }
-                }.padding(.horizontal, 8).frame(height: 32).contentShape(Rectangle())
-            }.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
-                .surface(.clear).help(spaceName).padding(.bottom, 8)
             ForEach(StudioPage.allCases, id: \.self) { item in
                 row(item.rawValue, item.icon, selected: page == item,
                     active: item == .results && working) { page = item }
