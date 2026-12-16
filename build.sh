@@ -8,13 +8,12 @@ app="dist/SceneStudio.app"
 mkdir -p "$app/Contents/MacOS"
 mkdir -p "$app/Contents/Resources"
 cp Assets/Scenes.png Assets/Mascot.png "$app/Contents/Resources/"
-swift Scripts/AppIcon.swift
 icons=".build/SceneStudio.iconset"
 mkdir -p "$icons"
 for size in 16 32 128 256 512; do
-    sips -z "$size" "$size" .build/AppIcon.png --out "$icons/icon_${size}x${size}.png" >/dev/null
+    sips -z "$size" "$size" Assets/Mascot.png --out "$icons/icon_${size}x${size}.png" >/dev/null
     double=$((size * 2))
-    sips -z "$double" "$double" .build/AppIcon.png --out "$icons/icon_${size}x${size}@2x.png" >/dev/null
+    sips -z "$double" "$double" Assets/Mascot.png --out "$icons/icon_${size}x${size}@2x.png" >/dev/null
 done
 iconutil -c icns "$icons" -o "$app/Contents/Resources/SceneStudio.icns"
 install -m 755 "$bin/SceneStudio" "$app/Contents/MacOS/SceneStudio"
@@ -29,7 +28,7 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
     <key>CFBundleIconFile</key><string>SceneStudio.icns</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>1.0</string>
-    <key>CFBundleVersion</key><string>1</string>
+    <key>CFBundleVersion</key><string>2</string>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
 </dict>
 </plist>
