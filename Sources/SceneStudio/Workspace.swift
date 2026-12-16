@@ -2,12 +2,12 @@ import SwiftUI
 
 enum StudioPage: String, CaseIterable {
     case create = "创作", explore = "灵感库", results = "生成结果", favorites = "我的收藏"
-    var icon: String {
+    var icon: RailSymbol {
         switch self {
-        case .create: return "house"
-        case .explore: return "safari"
-        case .results: return "photo.stack"
-        case .favorites: return "heart"
+        case .create: return .home
+        case .explore: return .compass
+        case .results: return .tools
+        case .favorites: return .heart
         }
     }
 }
@@ -27,7 +27,7 @@ struct NavigationRail: View {
     @ViewState private var hover = ""
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 4) {
             HStack(spacing: 8) {
                 if !collapsed {
                     Image(nsImage: Self.mascot).resizable().interpolation(.high).scaledToFit()
@@ -45,15 +45,18 @@ struct NavigationRail: View {
                 Toggle("跟随系统外观", isOn: $followSystem)
             } label: {
                 HStack(spacing: 10) {
-                    Image(systemName: "person.fill").font(.system(size: 12))
-                        .frame(width: 22, height: 22).foregroundStyle(.white)
-                        .background(.purple.gradient, in: RoundedRectangle(cornerRadius: 6))
+                    Text("艺").font(.system(size: 11, weight: .medium))
+                        .frame(width: 20, height: 20).foregroundStyle(.white)
+                        .background(LinearGradient(colors: [Color(red: 0.7, green: 0.5, blue: 1),
+                                                            Color(red: 0.44, green: 0.34, blue: 1)],
+                                                   startPoint: .topLeading, endPoint: .bottomTrailing),
+                                    in: RoundedRectangle(cornerRadius: 5))
                     if !collapsed {
-                        Text("个人空间").fontWeight(.medium)
+                        Text("个人空间").font(.system(size: 13, weight: .medium))
                         Spacer()
-                        Image(systemName: "chevron.up.chevron.down").font(.system(size: 11)).foregroundStyle(Color.mutedInk)
+                        Image(systemName: "arrow.left.arrow.right").font(.system(size: 11, weight: .medium)).foregroundStyle(Color.mutedInk)
                     }
-                }.padding(.horizontal, 10).frame(height: 38).contentShape(Rectangle())
+                }.padding(.horizontal, 8).frame(height: 32).contentShape(Rectangle())
             }.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
                 .surface(.clear).padding(.bottom, 8)
             ForEach(StudioPage.allCases, id: \.self) { item in
@@ -61,33 +64,33 @@ struct NavigationRail: View {
                     active: item == .results && working) { page = item }
             }
             Divider().padding(.vertical, 8)
-            row("下载文件夹", "folder") {
+            row("下载文件夹", .folder) {
                 if let folder = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first {
                     NSWorkspace.shared.open(folder)
                 }
             }
             Spacer()
-            row("设置", "gearshape") { showSettings = true }
+            row("设置", .settings) { showSettings = true }
         }
         .padding(.horizontal, 12).padding(.bottom, 16).padding(.top, 42)
         .frame(width: collapsed ? 72 : 208)
         .background(Color.rail)
     }
 
-    private func row(_ text: String, _ icon: String, selected: Bool = false, active: Bool = false,
+    private func row(_ text: String, _ icon: RailSymbol, selected: Bool = false, active: Bool = false,
                      action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack(spacing: 12) {
-                Image(systemName: icon).font(.system(size: 17, weight: .medium)).frame(width: 22)
+            HStack(spacing: 10) {
+                RailIcon(symbol: icon)
                 if !collapsed {
-                    Text(text).fontWeight(.medium)
+                    Text(text).font(.system(size: 13, weight: .medium))
                     Spacer()
                     if active { Circle().fill(Color.accentBlue).frame(width: 7, height: 7) }
                 }
-            }.padding(.horizontal, 12).frame(height: 38)
-                .background(selected || hover == text ? Color.track : .clear, in: RoundedRectangle(cornerRadius: 9))
+            }.padding(.horizontal, 8).frame(height: 32)
+                .background(selected || hover == text ? Color.track : .clear, in: RoundedRectangle(cornerRadius: 8))
                 .contentShape(Rectangle())
-        }.buttonStyle(.plain).help(text).onHover { hover = $0 ? text : "" }
+        }.buttonStyle(.plain).accessibilityLabel(text).help(text).onHover { hover = $0 ? text : "" }
     }
 }
 
