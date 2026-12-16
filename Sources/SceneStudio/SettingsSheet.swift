@@ -1,7 +1,7 @@
 import SwiftUI
 import Security
 
-private struct Credentials: Codable {
+struct Credentials: Codable {
     var address = "https://api.dify.ai/v1"
     var key = ""
 

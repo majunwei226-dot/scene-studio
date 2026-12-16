@@ -19,24 +19,22 @@ enum Phase: String {
 enum SceneKind: String, CaseIterable {
     case both = "两种都要", product = "纯商品展示场景", interaction = "人机交互场景"
 
-    func title(at index: Int) -> String {
-        switch self {
-        case .both: return index.isMultiple(of: 2) ? Self.product.rawValue : Self.interaction.rawValue
-        default: return rawValue
-        }
-    }
+
 }
 
 struct StudioView: View {
     @ViewState private var showSettings = false
-    @ViewState private var photo: NSImage?
+    @ViewState private var photo: ProductPhoto?
     @ViewState private var ratio = "1:1"
     @ViewState private var kind = SceneKind.both
     @ViewState private var count = 2
     @ViewState private var notes = ""
     @ViewState private var phase = Phase.idle
     @ViewState private var error = ""
-    @ViewState private var batch: PreviewBatch?
+    @ViewState private var images = [ResultImage]()
+    @ViewState private var step = ""
+    @ViewState private var resultRatio = "1:1"
+    @ViewState private var expected = 0
     @ViewState private var job: Task<Void, Never>?
 
     var body: some View {
@@ -61,7 +59,7 @@ struct StudioView: View {
             Rectangle().fill(Color.line).frame(height: 1)
             HStack(alignment: .top, spacing: 24) {
                 controls.frame(width: 352)
-                Results(phase: phase, batch: batch)
+                Results(phase: phase, step: step, error: error, ratio: resultRatio, expected: expected, images: images)
             }
             .padding(24)
         }
@@ -70,7 +68,7 @@ struct StudioView: View {
         .ignoresSafeArea(.container, edges: .top)
         .font(.system(size: 14)).foregroundStyle(Color.ink)
         .sheet(isPresented: $showSettings) { SettingsSheet() }
-        .onDisappear { job?.cancel() }
+        .onDisappear { job?.cancel(); if phase == .working { phase = .idle } }
     }
 
     private var controls: some View {
@@ -117,9 +115,6 @@ struct StudioView: View {
                 .frame(minHeight: 72, maxHeight: .infinity)
                 .surface()
             }
-            if phase == .failed {
-                Text(error).foregroundStyle(Color.errorInk).font(.system(size: 13))
-            }
             Button(action: generate) {
                 HStack(spacing: 8) {
                     Image(systemName: "sparkles")
@@ -131,11 +126,11 @@ struct StudioView: View {
         .padding(24).surface(raised: true)
     }
 
-    private func changeImage(_ image: NSImage?) {
-        job?.cancel()
-        batch = nil
+    private func changeImage(_ image: ProductPhoto?) {
+        guard phase != .working else { return }
+        images = []
         photo = image
-        error = "无法读取图片，请换一张图片"
+        error = image == nil ? "无法读取图片，请换一张图片" : ""
         phase = image == nil ? .failed : .idle
     }
 
@@ -145,13 +140,43 @@ struct StudioView: View {
             phase = .failed
             return
         }
-        batch = PreviewBatch(photo: photo, ratio: ratio, kind: kind, count: count)
+        images = []
+        error = ""
+        resultRatio = ratio
+        expected = count
         phase = .working
-        job = Task {
-            do { try await Task.sleep(for: .seconds(2.5)) } catch { return }
-            phase = .done
+        step = "读取设置"
+        job = Task { @MainActor in
+            do {
+                let client = try DifyClient()
+                let urls = try await client.generate(data: photo.data, ratio: ratio, scene: kind.rawValue,
+                                                     count: count, notes: notes) { step = $0 }
+                expected = urls.count
+                var failures = [String]()
+                for (index, url) in urls.enumerated() {
+                    try Task.checkCancellation()
+                    step = "加载图片 \(index + 1)/\(urls.count)"
+                    do {
+                        let payload = try await client.download(url)
+                        guard let image = NSImage(data: payload.data), image.isValid else {
+                            throw StudioError("无法解码返回的图片")
+                        }
+                        images.append(ResultImage(image: image, payload: payload))
+                    } catch {
+                        failures.append(error.localizedDescription)
+                    }
+                }
+                try Task.checkCancellation()
+                if !failures.isEmpty { throw StudioError(failures.joined(separator: "\n")) }
+                phase = .done
+            } catch {
+                guard !Task.isCancelled else { return }
+                self.error = error.localizedDescription
+                phase = .failed
+            }
         }
     }
+
 }
 
 private struct WindowDragGestureArea: NSViewRepresentable {

@@ -2,9 +2,14 @@ import SwiftUI
 import UniformTypeIdentifiers
 import ImageIO
 
+struct ProductPhoto {
+    let data: Data
+    let preview: NSImage
+}
+
 struct UploadArea: View {
-    let photo: NSImage?
-    let onChange: (NSImage?) -> Void
+    let photo: ProductPhoto?
+    let onChange: (ProductPhoto?) -> Void
     @ViewState private var targeted = false
     @ViewState private var hover = false
 
@@ -17,7 +22,7 @@ struct UploadArea: View {
                     .strokeBorder(Color.mutedInk.opacity(targeted ? 1 : 0.42),
                                   style: StrokeStyle(lineWidth: 1, dash: [5, 4]))
                 if let photo {
-                    Image(nsImage: photo).resizable().scaledToFit().padding(8)
+                    Image(nsImage: photo.preview).resizable().scaledToFit().padding(8)
                     Text("换一张").font(.system(size: 12))
                         .padding(8).surface(raised: true)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing).padding(8)
@@ -25,7 +30,7 @@ struct UploadArea: View {
                     VStack(spacing: 8) {
                         Image(systemName: "photo.badge.plus").font(.system(size: 26, weight: .light))
                         Text("点击上传或拖入商品图片").fontWeight(.medium)
-                        Text("支持 JPG、PNG、HEIC 等格式").font(.system(size: 12)).foregroundStyle(Color.mutedInk)
+                        Text("支持 JPG、PNG、WebP 等格式").font(.system(size: 12)).foregroundStyle(Color.mutedInk)
                     }
                 }
             }.contentShape(Rectangle())
@@ -35,14 +40,14 @@ struct UploadArea: View {
             guard let provider = providers.first else { return false }
             let isFile = provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier)
             provider.loadDataRepresentation(forTypeIdentifier: isFile ? UTType.fileURL.identifier : UTType.image.identifier) { data, _ in
-                let source = data.flatMap { bytes -> CGImageSource? in
+                let original = data.flatMap { bytes -> Data? in
                     if isFile {
                         guard let url = URL(dataRepresentation: bytes, relativeTo: nil), url.isFileURL else { return nil }
-                        return CGImageSourceCreateWithURL(url as CFURL, nil)
+                        return try? Data(contentsOf: url)
                     }
-                    return CGImageSourceCreateWithData(bytes as CFData, nil)
+                    return bytes
                 }
-                let preview = Self.thumbnail(source)
+                let preview = Self.thumbnail(original)
                 DispatchQueue.main.async { onChange(preview) }
             }
             return true
@@ -55,16 +60,17 @@ struct UploadArea: View {
         panel.canChooseDirectories = false
         panel.prompt = "选择图片"
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        onChange(Self.thumbnail(CGImageSourceCreateWithURL(url as CFURL, nil)))
+        onChange(Self.thumbnail(try? Data(contentsOf: url)))
     }
 
-    private static func thumbnail(_ source: CGImageSource?) -> NSImage? {
+    private static func thumbnail(_ data: Data?) -> ProductPhoto? {
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
             kCGImageSourceThumbnailMaxPixelSize: 1600
         ]
-        guard let source, let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
-        return NSImage(cgImage: image, size: .zero)
+        guard let data, let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
+        return ProductPhoto(data: data, preview: NSImage(cgImage: image, size: .zero))
     }
 }

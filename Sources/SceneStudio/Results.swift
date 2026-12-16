@@ -1,20 +1,33 @@
 import SwiftUI
 
-struct PreviewBatch {
-    let photo: NSImage
-    let ratio: String
-    let kind: SceneKind
-    let count: Int
+struct ResultImage: Identifiable {
+    let id = UUID()
+    let image: NSImage
+    let payload: ImagePayload
 
-    var aspect: CGFloat {
-        let parts = ratio.split(separator: ":").compactMap { Double($0) }
-        return parts[0] / parts[1]
+    func save() throws {
+        let directory = try FileManager.default.url(for: .downloadsDirectory, in: .userDomainMask,
+                                                    appropriateFor: nil, create: true)
+        let filename = "商品场景图-" + UUID().uuidString.prefix(8) + "." + payload.ext
+        try payload.data.write(to: directory.appendingPathComponent(filename), options: .withoutOverwriting)
     }
 }
 
 struct Results: View {
     let phase: Phase
-    let batch: PreviewBatch?
+    let step: String
+    let error: String
+    let ratio: String
+    let expected: Int
+    let images: [ResultImage]
+    @ViewState private var preview: ResultImage?
+    @ViewState private var saved: Set<UUID> = []
+    @ViewState private var saveError: String?
+
+    private var aspect: CGFloat {
+        let parts = ratio.split(separator: ":").compactMap { Double($0) }
+        return parts[0] / parts[1]
+    }
 
     var body: some View {
         VStack(spacing: 16) {
@@ -22,53 +35,95 @@ struct Results: View {
                 Text("生成结果").font(.system(size: 17, weight: .semibold))
                 HStack(spacing: 6) {
                     Circle().frame(width: 6, height: 6)
-                    Text(phase.rawValue).font(.system(size: 12, weight: .medium))
+                    Text(phase == .working ? "生成中 · " + step : phase.rawValue)
+                        .font(.system(size: 12, weight: .medium)).lineLimit(1)
                 }
                 .foregroundStyle(phase == .failed ? Color.errorInk : (phase == .idle ? .mutedInk : .ink))
                 .padding(.horizontal, 10).frame(height: 24)
                 .background(Color.subtle, in: Capsule())
                 Spacer()
-                if let batch {
-                    Text("模拟预览  ·  \(batch.ratio)  ·  \(batch.count) 张")
+                if phase == .working || !images.isEmpty {
+                    Text("\(ratio)  ·  \(phase == .working ? expected : images.count) 张")
                         .font(.system(size: 13)).foregroundStyle(Color.mutedInk)
                 }
             }
-            if let batch {
+            if !error.isEmpty {
+                ScrollView {
+                    Text(error).textSelection(.enabled).foregroundStyle(Color.errorInk)
+                        .frame(maxWidth: .infinity, alignment: .leading).padding(16)
+                }.frame(maxHeight: 144).surface()
+            }
+            if phase == .working || !images.isEmpty {
                 ScrollView {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 16), count: 2), spacing: 16) {
-                        ForEach(0..<batch.count, id: \.self) { index in
-                            Color.clear.aspectRatio(batch.aspect, contentMode: .fit)
-                                .overlay {
-                                    if phase == .working {
-                                        Skeleton()
-                                    } else {
-                                        ZStack(alignment: .bottomLeading) {
-                                            Color.subtle
-                                            Image(nsImage: batch.photo).resizable().scaledToFit()
-                                                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                                            Text(batch.kind.title(at: index))
-                                                .font(.system(size: 12, weight: .medium))
-                                                .padding(.horizontal, 8).padding(.vertical, 6)
-                                                .surface().padding(12)
-                                        }
-                                    }
-                                }
-                                .clipShape(RoundedRectangle(cornerRadius: 10))
-                                .surface()
+                        ForEach(images) { item in
+                            VStack(spacing: 0) {
+                                Button { preview = item } label: {
+                                    Color.subtle.aspectRatio(aspect, contentMode: .fit)
+                                        .overlay { Image(nsImage: item.image).resizable().scaledToFit() }
+                                        .contentShape(Rectangle())
+                                }.buttonStyle(.plain).help("查看大图")
+                                HStack {
+                                    Button { preview = item } label: {
+                                        Label("查看大图", systemImage: "arrow.up.left.and.arrow.down.right")
+                                    }.buttonStyle(.plain)
+                                    Spacer()
+                                    downloadButton(item)
+                                }.padding(8)
+                            }.clipShape(RoundedRectangle(cornerRadius: 10)).surface()
+                        }
+                        if phase == .working {
+                            ForEach(images.count..<max(images.count, expected), id: \.self) { _ in
+                                Skeleton().aspectRatio(aspect, contentMode: .fit)
+                                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                            }
                         }
                     }
-                }.id(phase)
+                }
             } else {
                 VStack(spacing: 8) {
                     EmptyArtwork().padding(.bottom, 8)
                     Text("暂无生成结果").font(.system(size: 16, weight: .semibold))
-                    Text("上传商品图片后，点击「生成」查看效果").foregroundStyle(Color.mutedInk)
+                    Text(phase == .failed ? "请检查上方提示后重试" : "上传商品图片后，点击「生成」查看效果")
+                        .foregroundStyle(Color.mutedInk)
                 }
                 .padding(.bottom, 48)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .surface()
             }
         }
+        .sheet(item: $preview) { item in
+            VStack(spacing: 16) {
+                HStack {
+                    Text("图片预览").fontWeight(.semibold)
+                    Spacer()
+                    downloadButton(item)
+                    Button { preview = nil } label: { Image(systemName: "xmark").frame(width: 36) }
+                        .buttonStyle(StudioButton()).keyboardShortcut(.cancelAction)
+                }
+                Image(nsImage: item.image).resizable().scaledToFit()
+                    .frame(width: 880, height: min(680, (NSScreen.main?.visibleFrame.height ?? 800) - 208))
+            }.padding(24).background(Color.panel)
+            .alert("下载失败", isPresented: showingError) { Button("确定") { saveError = nil } }
+                message: { Text(saveError ?? "") }
+        }
+        .alert("下载失败", isPresented: showingError) { Button("确定") { saveError = nil } }
+            message: { Text(saveError ?? "") }
+    }
+
+    private var showingError: Binding<Bool> {
+        Binding(get: { saveError != nil }, set: { if !$0 { saveError = nil } })
+    }
+
+    private func downloadButton(_ item: ResultImage) -> some View {
+        Button {
+            do { try item.save(); saved.insert(item.id) }
+            catch { saveError = error.localizedDescription }
+        } label: {
+            Label(saved.contains(item.id) ? "已下载" : "下载",
+                  systemImage: saved.contains(item.id) ? "checkmark" : "arrow.down.to.line")
+                .padding(.horizontal, 12)
+        }.buttonStyle(StudioButton()).help("保存到下载文件夹")
     }
 }
 
