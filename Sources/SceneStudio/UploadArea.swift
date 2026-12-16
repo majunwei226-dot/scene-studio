@@ -16,10 +16,10 @@ struct UploadArea: View {
     var body: some View {
         Button(action: choose) {
             ZStack {
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(Color.subtle.opacity(targeted || hover ? 1 : 0.46))
-                RoundedRectangle(cornerRadius: 10)
-                    .strokeBorder(Color.mutedInk.opacity(targeted ? 1 : 0.42),
+                RoundedRectangle(cornerRadius: 16)
+                    .fill(targeted || hover ? Color.track : Color.subtle)
+                RoundedRectangle(cornerRadius: 16)
+                    .strokeBorder(targeted || hover ? Color.accentBlue : Color.line,
                                   style: StrokeStyle(lineWidth: 1, dash: [5, 4]))
                 if let photo {
                     Image(nsImage: photo.preview).resizable().scaledToFit().padding(8)
@@ -28,7 +28,11 @@ struct UploadArea: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing).padding(8)
                 } else {
                     VStack(spacing: 8) {
-                        Image(systemName: "photo.badge.plus").font(.system(size: 26, weight: .light))
+                        Image(systemName: "photo.badge.plus").font(.system(size: 21, weight: .medium))
+                            .frame(width: 48, height: 48)
+                            .background(Circle().fill(Color.selected.gradient))
+                            .overlay(Circle().strokeBorder(Color.white.opacity(0.1)))
+                            .padding(.bottom, 8)
                         Text("点击上传或拖入商品图片").fontWeight(.medium)
                         Text("支持 JPG、PNG、WebP 等格式").font(.system(size: 12)).foregroundStyle(Color.mutedInk)
                     }
