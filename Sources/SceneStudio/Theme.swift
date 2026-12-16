@@ -58,3 +58,22 @@ struct StudioButton: ButtonStyle {
 // Use SwiftUI's property wrapper even on SDKs that also declare a State macro.
 // Standalone Command Line Tools may ship without the SwiftUIMacros plugin.
 typealias ViewState<Value> = SwiftUI.State<Value>
+
+struct SettingsGlyph: View {
+    var body: some View {
+        Canvas { context, _ in
+            var path = Path()
+            for (x, y) in [(CGFloat(7), CGFloat(6)), (CGFloat(13), CGFloat(14))] {
+                let radius: CGFloat = 2.6
+                path.move(to: CGPoint(x: 1.5, y: y))
+                path.addLine(to: CGPoint(x: x - radius, y: y))
+                path.addEllipse(in: CGRect(x: x - radius, y: y - radius,
+                                           width: radius * 2, height: radius * 2))
+                path.move(to: CGPoint(x: x + radius, y: y))
+                path.addLine(to: CGPoint(x: 18.5, y: y))
+            }
+            context.stroke(path, with: .color(.ink), style: StrokeStyle(lineWidth: 1.65, lineCap: .round))
+        }
+        .frame(width: 20, height: 20)
+    }
+}

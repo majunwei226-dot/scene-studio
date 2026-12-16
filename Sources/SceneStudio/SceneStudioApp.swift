@@ -71,17 +71,13 @@ struct StudioView: View {
                         }
                     }
                 }
-                HStack(spacing: 8) {
-                    if page != .create {
-                        Button { page = .create } label: {
-                            Image(systemName: "xmark").frame(width: 36)
-                        }.buttonStyle(StudioButton()).help("返回创作")
-                    }
-                    Button { showSettings = true } label: {
-                        Image(systemName: "gearshape").font(.system(size: 17)).frame(width: 36)
-                    }.buttonStyle(StudioButton()).help("设置").accessibilityLabel("设置")
-                        .keyboardShortcut(",", modifiers: .command)
-                }.padding(16)
+                Button { showSettings = true } label: {
+                    SettingsGlyph().frame(width: 36)
+                }
+                .buttonStyle(StudioButton())
+                .help("设置").accessibilityLabel("设置")
+                .keyboardShortcut(",", modifiers: .command)
+                .padding(16)
             }.frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(minWidth: 1100, minHeight: 720)
