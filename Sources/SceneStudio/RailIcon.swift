@@ -55,7 +55,11 @@ struct RailIcon: View {
             case .folder:
                 p.move(to: CGPoint(x: 2.5, y: 6))
                 p.addQuadCurve(to: CGPoint(x: 5, y: 3.5), control: CGPoint(x: 2.5, y: 3.5))
-                p.addLines([CGPoint(x: 7.8, y: 3.5), CGPoint(x: 10, y: 5.5), CGPoint(x: 15, y: 5.5)])
+                p.addLine(to: CGPoint(x: 7.2, y: 3.5))
+                p.addQuadCurve(to: CGPoint(x: 8.6, y: 4.1), control: CGPoint(x: 8, y: 3.5))
+                p.addLine(to: CGPoint(x: 9.4, y: 4.9))
+                p.addQuadCurve(to: CGPoint(x: 10.8, y: 5.5), control: CGPoint(x: 10, y: 5.5))
+                p.addLine(to: CGPoint(x: 15, y: 5.5))
                 p.addQuadCurve(to: CGPoint(x: 17.5, y: 8), control: CGPoint(x: 17.5, y: 5.5))
                 p.addLine(to: CGPoint(x: 17.5, y: 14.3))
                 p.addQuadCurve(to: CGPoint(x: 15, y: 16.8), control: CGPoint(x: 17.5, y: 16.8))
