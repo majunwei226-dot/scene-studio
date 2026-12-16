@@ -12,7 +12,22 @@ enum StudioPage: String, CaseIterable {
     }
 }
 
+struct SpaceBadge: View {
+    let name: String
+
+    var body: some View {
+        Text(name == "个人空间" || name.isEmpty ? "艺" : String(name.prefix(1)))
+            .font(.system(size: 11, weight: .medium))
+            .frame(width: 20, height: 20).foregroundStyle(.white)
+            .background(LinearGradient(colors: [Color(red: 0.7, green: 0.5, blue: 1),
+                                                Color(red: 0.44, green: 0.34, blue: 1)],
+                                       startPoint: .topLeading, endPoint: .bottomTrailing),
+                        in: RoundedRectangle(cornerRadius: 5))
+    }
+}
+
 struct NavigationRail: View {
+    @AppStorage("spaceName") private var spaceName = "个人空间"
     @Binding var page: StudioPage
     @Binding var collapsed: Bool
     @Binding var followSystem: Bool
@@ -43,20 +58,15 @@ struct NavigationRail: View {
                 Toggle("跟随系统外观", isOn: $followSystem)
             } label: {
                 HStack(spacing: 10) {
-                    Text("艺").font(.system(size: 11, weight: .medium))
-                        .frame(width: 20, height: 20).foregroundStyle(.white)
-                        .background(LinearGradient(colors: [Color(red: 0.7, green: 0.5, blue: 1),
-                                                            Color(red: 0.44, green: 0.34, blue: 1)],
-                                                   startPoint: .topLeading, endPoint: .bottomTrailing),
-                                    in: RoundedRectangle(cornerRadius: 5))
+                    SpaceBadge(name: spaceName)
                     if !collapsed {
-                        Text("个人空间").font(.system(size: 13, weight: .medium))
+                        Text(spaceName).font(.system(size: 13, weight: .medium)).lineLimit(1)
                         Spacer()
                         Image(systemName: "arrow.left.arrow.right").font(.system(size: 11, weight: .medium)).foregroundStyle(Color.mutedInk)
                     }
                 }.padding(.horizontal, 8).frame(height: 32).contentShape(Rectangle())
             }.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
-                .surface(.clear).padding(.bottom, 8)
+                .surface(.clear).help(spaceName).padding(.bottom, 8)
             ForEach(StudioPage.allCases, id: \.self) { item in
                 row(item.rawValue, item.icon, selected: page == item,
                     active: item == .results && working) { page = item }

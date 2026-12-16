@@ -1,7 +1,7 @@
 import SwiftUI
 import Security
 
-struct Credentials: Codable {
+struct Credentials: Codable, Equatable {
     var address = "https://api.dify.ai/v1"
     var key = ""
 
@@ -39,51 +39,79 @@ struct SettingsSheet: View {
     @Environment(\.dismiss) private var dismiss
     @ViewState private var credentials = Credentials()
     @ViewState private var message = ""
-    @ViewState private var loaded = false
+    @AppStorage("spaceName") private var spaceName = "个人空间"
+    @ViewState private var draftName = ""
+    @ViewState private var original: Credentials?
+
+    private var displayName: String {
+        let name = draftName.trimmingCharacters(in: .whitespacesAndNewlines)
+        return name.isEmpty ? "个人空间" : name
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
             Text("设置").font(.system(size: 18, weight: .semibold))
+            FieldGroup("空间名称") {
+                HStack(spacing: 10) {
+                    SpaceBadge(name: displayName)
+                    TextField("个人空间", text: $draftName)
+                        .textFieldStyle(.plain).accessibilityLabel("空间名称")
+                }.padding(.horizontal, 12).frame(height: 36).surface()
+            }
             FieldGroup("API 地址") {
                 TextField("https://api.dify.ai/v1", text: $credentials.address)
                     .textFieldStyle(.plain).padding(.horizontal, 12).frame(height: 36).surface()
             }
+            .disabled(original == nil)
             FieldGroup("API 密钥") {
                 SecureField("输入 API 密钥", text: $credentials.key)
                     .textFieldStyle(.plain).padding(.horizontal, 12).frame(height: 36).surface()
                 Label("地址和密钥仅保存在 Mac 钥匙串中", systemImage: "lock")
                     .font(.system(size: 12)).foregroundStyle(Color.mutedInk)
             }
+            .disabled(original == nil)
             if !message.isEmpty { Text(message).foregroundStyle(Color.errorInk) }
             HStack(spacing: 8) {
                 Spacer()
                 Button { dismiss() } label: { Text("取消").padding(.horizontal, 16) }
                     .buttonStyle(StudioButton()).keyboardShortcut(.cancelAction)
                 Button(action: save) { Text("保存") }
-                    .buttonStyle(StudioButton(primary: true)).disabled(!loaded)
+                    .buttonStyle(StudioButton(primary: true))
                     .keyboardShortcut(.defaultAction)
             }
         }
         .padding(24).frame(width: 440).background(Color.panel)
         .font(.system(size: 14)).foregroundStyle(Color.ink)
         .onAppear {
+            draftName = spaceName
             do {
                 credentials = try Credentials.read()
-                loaded = true
-            } catch { message = "无法读取设置，请检查钥匙串访问权限" }
+                original = credentials
+            } catch { message = "无法读取钥匙串，仍可修改空间名称" }
         }
     }
 
     private func save() {
+        if let original, original != credentials {
+            guard saveCredentials() else { return }
+        }
+        spaceName = displayName
+        dismiss()
+    }
+
+    private func saveCredentials() -> Bool {
         credentials.address = credentials.address.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let url = URL(string: credentials.address), url.host != nil,
               ["http", "https"].contains(url.scheme?.lowercased() ?? "") else {
             message = "请输入有效的 API 地址"
-            return
+            return false
         }
         do {
             try credentials.save()
-            dismiss()
-        } catch { message = "保存失败，请检查钥匙串访问权限" }
+            return true
+        } catch {
+            message = "保存失败，请检查钥匙串访问权限"
+            return false
+        }
     }
 }
